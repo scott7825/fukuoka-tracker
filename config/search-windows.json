@@ -1,0 +1,72 @@
+{
+  "route": {
+    "departureId": "TPE",
+    "arrivalId": "FUK",
+    "currency": "TWD",
+    "hl": "zh-tw",
+    "gl": "tw",
+    "nonstopOnly": true,
+    "adults": 2
+  },
+  "hotel": {
+    "query": "福岡 博多 天神 中洲 飯店",
+    "minRating": 4.0,
+    "refreshIntervalDays": 2
+  },
+  "selection": {
+    "topCount": 5,
+    "alertPerPersonTwd": 16000
+  },
+  "lccAirlines": [
+    "台灣虎航",
+    "Tigerair Taiwan",
+    "酷航",
+    "Scoot",
+    "樂桃航空",
+    "Peach",
+    "捷星日本",
+    "Jetstar"
+  ],
+  "windows": [
+    {
+      "id": "win-20270324-6d",
+      "departDate": "2027-03-24",
+      "returnDate": "2027-03-29",
+      "days": 6,
+      "nights": 5,
+      "label": "3月下旬賞櫻（6天5夜）"
+    },
+    {
+      "id": "win-20270413-6d",
+      "departDate": "2027-04-13",
+      "returnDate": "2027-04-18",
+      "days": 6,
+      "nights": 5,
+      "label": "4月中旬平日（6天5夜）"
+    },
+    {
+      "id": "win-20270421-5d",
+      "departDate": "2027-04-21",
+      "returnDate": "2027-04-25",
+      "days": 5,
+      "nights": 4,
+      "label": "4月下旬短旅（5天4夜）"
+    },
+    {
+      "id": "win-20270511-6d",
+      "departDate": "2027-05-11",
+      "returnDate": "2027-05-16",
+      "days": 6,
+      "nights": 5,
+      "label": "5月黃金週後（6天5夜）"
+    },
+    {
+      "id": "win-20270519-7d",
+      "departDate": "2027-05-19",
+      "returnDate": "2027-05-25",
+      "days": 7,
+      "nights": 6,
+      "label": "5月下旬深度（7天6夜）"
+    }
+  ]
+}

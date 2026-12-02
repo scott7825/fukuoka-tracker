@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>福岡 3–5 月彈性機加酒比價追蹤 Dashboard</title>
+  <meta name="description" content="追蹤桃園直飛福岡 2027 年 3 至 5 月彈性日期機加酒組合價格、成本結構與每日歷史最低價趨勢。" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: '#F6F5F0',
+            surface: '#FFFFFF',
+            ink: {
+              900: '#18181B',
+              700: '#3F3F46',
+              500: '#71717A',
+              400: '#A1A1AA',
+            },
+            hakata: {
+              900: '#162A45',
+              700: '#1E3A5F',
+              600: '#254D7E',
+              100: '#EBF2FA',
+            },
+            hotel: {
+              600: '#B45309',
+              500: '#D97706',
+              100: '#FEF3C7',
+            },
+            matcha: {
+              700: '#15803D',
+              100: '#DCFCE7',
+            },
+            vermilion: {
+              700: '#B91C1C',
+              100: '#FEE2E2',
+            },
+            hairline: '#E6E3DC',
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(24, 24, 27, 0.04), 0 4px 16px rgba(24, 24, 27, 0.03)',
+            'card-hover': '0 4px 12px rgba(22, 42, 69, 0.08), 0 12px 28px rgba(22, 42, 69, 0.05)',
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <style>
+    body {
+      background-color: #F6F5F0;
+      color: #18181B;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .deal-card {
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+    .deal-card:hover {
+      transform: translateY(-2px);
+    }
+    input[type="range"] {
+      accent-color: #1E3A5F;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-hakata-100 selection:text-hakata-900">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-20 bg-canvas/90 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-500">
+          <span id="meta-route" class="inline-flex items-center gap-1.5 text-hakata-700 font-semibold">桃園 TPE → 福岡 FUK</span>
+          <span class="text-ink-400">•</span>
+          <span id="meta-window">2027-03 ~ 2027-05</span>
+          <span class="text-ink-400">•</span>
+          <span id="meta-baggage">含 1 件託運行李</span>
+        </div>
+        <h1 id="page-title" class="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-ink-900">
+          福岡 3–5 月彈性機加酒比價追蹤
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Occupancy Toggle -->
+        <div class="inline-flex rounded-lg bg-surface p-1 border border-hairline text-xs" role="group" aria-label="計價模式切換">
+          <button id="mode-double" type="button" class="px-3 py-1 rounded-md font-semibold bg-hakata-700 text-white transition-colors cursor-pointer">
+            兩人同行（每人）
+          </button>
+          <button id="mode-solo" type="button" class="px-3 py-1 rounded-md font-semibold text-ink-500 hover:text-ink-900 transition-colors cursor-pointer">
+            單人獨住（全房）
+          </button>
+        </div>
+
+        <div class="px-3 py-1.5 rounded-lg bg-surface border border-hairline text-xs text-ink-500 flex items-center gap-2">
+          <span>更新</span>
+          <strong id="meta-updated" class="font-mono text-ink-900">—</strong>
+        </div>
+
+        <button
+          id="btn-refresh"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface hover:bg-hairline/50 border border-hairline text-ink-900 text-xs font-semibold transition-colors cursor-pointer"
+          title="重新抓取 ./data/prices.json"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          重新載入
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Loading State -->
+    <section id="state-loading" class="bg-surface border border-hairline rounded-2xl p-10 text-center shadow-card">
+      <div class="inline-block w-7 h-7 border-2 border-hakata-700 border-t-transparent rounded-full animate-spin"></div>
+      <p class="mt-3 text-sm text-ink-500">正在載入 <code class="font-mono text-xs bg-canvas px-1.5 py-0.5 rounded">./data/prices.json</code>…</p>
+    </section>
+
+    <!-- Error / File Fallback State -->
+    <section id="state-error" class="hidden bg-surface border border-vermilion-100 rounded-2xl p-6 sm:p-8 shadow-card">
+      <div class="max-w-2xl">
+        <h2 class="text-base font-bold text-vermilion-700">無法自動讀取 ./data/prices.json</h2>
+        <p id="error-message" class="mt-1.5 text-sm text-ink-700"></p>
+        <p class="mt-3 text-xs text-ink-500 leading-relaxed">
+          若您是直接以本機檔案（<code class="font-mono bg-canvas px-1 py-0.5 rounded">file://</code>）開啟，瀏覽器安全原則會阻擋 <code class="font-mono bg-canvas px-1 py-0.5 rounded">fetch()</code>。部署於 GitHub Pages 或使用本機靜態伺服器（如 <code class="font-mono bg-canvas px-1.5 py-0.5 rounded">python3 -m http.server 8080</code>）即可自動載入，或直接從下方手動選取 <code class="font-mono bg-canvas px-1 py-0.5 rounded">data/prices.json</code>：
+        </p>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-hakata-700 hover:bg-hakata-900 text-white text-xs font-semibold cursor-pointer transition-colors">
+            手動選取 prices.json
+            <input id="input-json-file" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btn-retry" type="button" class="px-4 py-2 rounded-lg bg-canvas hover:bg-hairline text-ink-900 text-xs font-semibold transition-colors cursor-pointer">
+            重試 fetch
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dashboard Content -->
+    <div id="dashboard-content" class="hidden space-y-6">
+      <!-- Data Completeness Notice (hidden when all targetTopCount deals are present) -->
+      <aside id="completeness-banner" class="hidden rounded-xl bg-surface border border-hairline px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-ink-700">
+        <div class="flex items-start sm:items-center gap-2.5">
+          <span class="mt-0.5 sm:mt-0 inline-flex items-center justify-center w-5 h-5 rounded-full bg-hakata-100 text-hakata-700 font-bold shrink-0">i</span>
+          <p id="completeness-text"></p>
+        </div>
+        <span id="completeness-count" class="font-mono font-semibold text-hakata-700 shrink-0"></span>
+      </aside>
+
+      <!-- KPI Summary Strip -->
+      <section aria-label="關鍵價格指標" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="bg-surface border border-hairline rounded-2xl p-5 shadow-card">
+          <div class="flex items-center justify-between gap-2">
+            <span id="kpi-lowest-label" class="text-xs font-semibold text-ink-500">目前最低機加酒（每人）</span>
+            <span id="kpi-delta-badge" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-canvas text-ink-700">持平基準</span>
+          </div>
+          <p id="kpi-lowest-total" class="mt-2.5 text-3xl font-bold font-mono tabular-nums tracking-tight text-ink-900">—</p>
+          <p id="kpi-lowest-sub" class="mt-2 text-xs text-ink-500 truncate">—</p>
+        </article>
+
+        <article class="bg-surface border border-hairline rounded-2xl p-5 shadow-card">
+          <div class="flex items-center justify-between gap-2">
+            <span id="kpi-baseline-label" class="text-xs font-semibold text-ink-500">基準均價（5 組）</span>
+            <span id="kpi-baseline-date" class="font-mono text-xs text-ink-500">—</span>
+          </div>
+          <p id="kpi-baseline-avg" class="mt-2.5 text-3xl font-bold font-mono tabular-nums tracking-tight text-hakata-700">—</p>
+          <p id="kpi-baseline-sub" class="mt-2 text-xs text-ink-500">—</p>
+        </article>
+
+        <article class="bg-surface border border-hairline rounded-2xl p-5 shadow-card">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-ink-500">最低來回直飛機票</span>
+            <span class="text-xs text-hakata-600 font-medium">含託運行李</span>
+          </div>
+          <p id="kpi-lowest-flight" class="mt-2.5 text-3xl font-bold font-mono tabular-nums tracking-tight text-ink-900">—</p>
+          <p id="kpi-flight-sub" class="mt-2 text-xs text-ink-500 truncate">—</p>
+        </article>
+
+        <article class="bg-surface border border-hairline rounded-2xl p-5 shadow-card">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-ink-500">最低平均單晚房價</span>
+            <span class="text-xs text-hotel-600 font-medium">雙人房 / 晚</span>
+          </div>
+          <p id="kpi-lowest-hotel" class="mt-2.5 text-3xl font-bold font-mono tabular-nums tracking-tight text-ink-900">—</p>
+          <p id="kpi-hotel-sub" class="mt-2 text-xs text-ink-500 truncate">—</p>
+        </article>
+      </section>
+
+      <!-- Charts Grid -->
+      <section aria-label="價格趨勢與結構圖表" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Daily History Trend Chart -->
+        <div class="lg:col-span-6 bg-surface border border-hairline rounded-2xl p-5 sm:p-6 shadow-card flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-ink-900">每日歷史最低價趨勢</h2>
+              <p id="history-subtitle" class="mt-0.5 text-xs text-ink-500">追蹤每日最低價與基準均價落差</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-canvas p-1 border border-hairline self-start sm:self-auto" role="group" aria-label="趨勢圖切換">
+              <button id="tab-trend-total" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-surface text-ink-900 shadow-xs transition-colors cursor-pointer">
+                最低價 vs 均價
+              </button>
+              <button id="tab-trend-split" type="button" class="px-3 py-1 rounded-md text-xs font-semibold text-ink-500 hover:text-ink-900 transition-colors cursor-pointer">
+                機票 / 住宿
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-5 relative h-64 sm:h-72 w-full">
+            <canvas id="chart-history" aria-label="每日歷史最低價折線圖"></canvas>
+          </div>
+          <p id="history-footnote" class="mt-3 text-xs text-ink-500"></p>
+        </div>
+
+        <!-- Cost Breakdown Stacked Bar Chart -->
+        <div class="lg:col-span-6 bg-surface border border-hairline rounded-2xl p-5 sm:p-6 shadow-card flex flex-col">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-ink-900">各組成本結構比較</h2>
+              <p id="breakdown-subtitle" class="mt-0.5 text-xs text-ink-500">每人機票與分攤住宿占比（TWD）</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-ink-500 shrink-0">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-hakata-700"></span>機票
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-hotel-500"></span><span id="legend-hotel-label">住宿（每人）</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="mt-5 relative h-64 sm:h-72 w-full">
+            <canvas id="chart-breakdown" aria-label="各組成本結構堆疊長條圖"></canvas>
+          </div>
+          <p class="mt-3 text-xs text-ink-500">滑鼠移至長條可檢視飯店名稱、天數與單晚房價明細。</p>
+        </div>
+      </section>
+
+      <!-- Filter, Budget Target & Sort Toolbar -->
+      <section aria-label="篩選與排序條件" class="bg-surface border border-hairline rounded-2xl p-4 sm:p-5 shadow-card space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <!-- Month, Duration & Carrier Filters -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="出發月份篩選">
+              <span class="text-xs font-semibold text-ink-500 mr-1">月份</span>
+              <button data-month="all" type="button" class="month-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-hakata-700 text-white transition-colors cursor-pointer">全部</button>
+              <button data-month="2027-03" type="button" class="month-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-canvas text-ink-700 hover:bg-hairline transition-colors cursor-pointer">3 月</button>
+              <button data-month="2027-04" type="button" class="month-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-canvas text-ink-700 hover:bg-hairline transition-colors cursor-pointer">4 月</button>
+              <button data-month="2027-05" type="button" class="month-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-canvas text-ink-700 hover:bg-hairline transition-colors cursor-pointer">5 月</button>
+            </div>
+
+            <div class="h-5 w-px bg-hairline hidden sm:block"></div>
+
+            <div class="flex items-center gap-2">
+              <label for="select-duration" class="text-xs font-semibold text-ink-500">天數</label>
+              <select id="select-duration" class="rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink-900 focus:outline-none focus:border-hakata-700 cursor-pointer">
+                <option value="all">不限天數</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="select-carrier" class="text-xs font-semibold text-ink-500">航空</label>
+              <select id="select-carrier" class="rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink-900 focus:outline-none focus:border-hakata-700 cursor-pointer">
+                <option value="all">全部航空</option>
+                <option value="LCC">廉價航空（虎航）</option>
+                <option value="FSC">傳統航空（華航）</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Sort & View Toggle -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="select-sort" class="text-xs font-semibold text-ink-500">排序</label>
+              <select id="select-sort" class="rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink-900 focus:outline-none focus:border-hakata-700 cursor-pointer">
+                <option value="total-asc">總價由低到高</option>
+                <option value="perday-asc">日均價由低到高</option>
+                <option value="flight-asc">機票由低到高</option>
+                <option value="hotel-night-asc">單晚房價由低到高</option>
+                <option value="rating-desc">飯店評分由高到低</option>
+                <option value="date-asc">出發日期由近到遠</option>
+              </select>
+            </div>
+
+            <div class="inline-flex rounded-lg bg-canvas p-1 border border-hairline" role="group" aria-label="檢視模式">
+              <button id="view-cards" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-surface text-ink-900 cursor-pointer">卡片</button>
+              <button id="view-table" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold text-ink-500 hover:text-ink-900 cursor-pointer">表格</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Target Budget Slider -->
+        <div class="pt-3 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 flex-1 max-w-xl">
+            <label for="budget-range" id="budget-label" class="text-xs font-semibold text-ink-500 shrink-0">理想預算門檻（每人）</label>
+            <input id="budget-range" type="range" min="14000" max="26000" step="500" value="20000" class="w-full cursor-pointer" />
+            <span id="budget-value" class="font-mono text-xs font-bold text-hakata-700 tabular-nums shrink-0 w-24 text-right">NT$20,000</span>
+          </div>
+          <p id="budget-summary" class="text-xs text-ink-500"></p>
+        </div>
+      </section>
+
+      <!-- Latest Deals Section -->
+      <section aria-label="最新低價組合">
+        <div class="flex items-baseline justify-between mb-3">
+          <h2 class="text-base font-bold text-ink-900">最新 5 組低價機加酒組合</h2>
+          <span id="deals-count-label" class="text-xs text-ink-500"></span>
+        </div>
+
+        <!-- Empty Filtered State -->
+        <div id="deals-empty" class="hidden bg-surface border border-hairline rounded-2xl p-10 text-center">
+          <p class="text-sm font-semibold text-ink-700">此篩選條件下尚無符合的機加酒組合</p>
+          <p class="mt-1 text-xs text-ink-500">可切換至「全部」月份或重設航空與天數條件。</p>
+          <button id="btn-reset-filters" type="button" class="mt-4 px-4 py-1.5 rounded-lg bg-hakata-700 text-white text-xs font-semibold cursor-pointer">
+            重設所有篩選
+          </button>
+        </div>
+
+        <!-- Card Grid View -->
+        <div id="deals-cards-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+        <!-- Table View -->
+        <div id="deals-table-container" class="hidden bg-surface border border-hairline rounded-2xl shadow-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-hairline bg-canvas/70 text-xs font-semibold text-ink-500">
+                  <th class="py-3 px-4">排名</th>
+                  <th class="py-3 px-4">日期與天數</th>
+                  <th class="py-3 px-4">航班（TPE → FUK）</th>
+                  <th class="py-3 px-4 text-right">機票</th>
+                  <th class="py-3 px-4">飯店</th>
+                  <th id="th-hotel-price" class="py-3 px-4 text-right">住宿（每人 / 全房）</th>
+                  <th id="th-total-price" class="py-3 px-4 text-right">每人總價 / 日均</th>
+                  <th class="py-3 px-4 text-right">連結</th>
+                </tr>
+              </thead>
+              <tbody id="deals-table-body" class="divide-y divide-hairline text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Historical Ledger Table -->
+      <section aria-label="每日歷史最低價紀錄" class="bg-surface border border-hairline rounded-2xl shadow-card overflow-hidden">
+        <div class="px-5 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <div>
+            <h2 class="text-base font-bold text-ink-900">每日歷史最低價紀錄（History）</h2>
+            <p class="text-xs text-ink-500">依抓取日期記錄當日最低機加酒價格、5 組均價與最佳組合</p>
+          </div>
+          <span id="history-count-badge" class="text-xs font-mono text-ink-500"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-hairline bg-canvas/70 text-xs font-semibold text-ink-500">
+                <th class="py-3 px-5">紀錄日期</th>
+                <th id="th-hist-lowest" class="py-3 px-4 text-right">最低價（每人）</th>
+                <th class="py-3 px-4 text-right">較基準</th>
+                <th id="th-hist-avg" class="py-3 px-4 text-right">5 組均價</th>
+                <th class="py-3 px-4 text-right">最低機票</th>
+                <th id="th-hist-hotel" class="py-3 px-4 text-right">最低住宿</th>
+                <th class="py-3 px-5">當日最低價組合</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-hairline text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-xs text-ink-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+    <p>資料來源：<code class="font-mono">./data/prices.json</code> · 金額單位均為新台幣（NT$）</p>
+    <p>Fukuoka Flexible Flight + Hotel Price Tracker · Ready for GitHub Pages</p>
+  </footer>
+
+  <script>
+    (() => {
+      const state = {
+        data: null,
+        occupancy: 'double', // 'double' (兩人同行每人) | 'solo' (單人獨住全房)
+        month: 'all',
+        duration: 'all',
+        carrier: 'all',
+        sortBy: 'total-asc',
+        viewMode: 'cards',
+        trendMode: 'total',
+        budget: 20000,
+        charts: {
+          history: null,
+          breakdown: null,
+        },
+      };
+
+      const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+      const el = (id) => document.getElementById(id);
+
+      const fmtCurrency = (n) => {
+        if (typeof n !== 'number' || Number.isNaN(n)) return '—';
+        return `NT$${Math.round(n).toLocaleString('zh-TW')}`;
+      };
+
+      const fmtDateWithWeekday = (iso) => {
+        const d = new Date(`${iso}T00:00:00`);
+        if (Number.isNaN(d.getTime())) return iso;
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${mm}/${dd} (${WEEKDAYS[d.getDay()]})`;
+      };
+
+      const getTimeSlotLabel = (hhmm) => {
+        const hour = parseInt(String(hhmm).split(':')[0], 10);
+        if (Number.isNaN(hour)) return '';
+        if (hour < 11) return '早去';
+        if (hour < 16) return '午去';
+        return '晚去';
+      };
+
+      const formatDelta = (delta, baseline) => {
+        if (!delta) {
+          return { text: '持平基準', cls: 'bg-canvas text-ink-700' };
+        }
+        const pct = baseline ? ((delta / baseline) * 100).toFixed(1) : '0.0';
+        if (delta < 0) {
+          return {
+            text: `▼ ${fmtCurrency(Math.abs(delta))} (${pct}%)`,
+            cls: 'bg-matcha-100 text-matcha-700',
+          };
+        }
+        return {
+          text: `▲ ${fmtCurrency(delta)} (+${pct}%)`,
+          cls: 'bg-vermilion-100 text-vermilion-700',
+        };
+      };
+
+      const enrichDeal = (deal) => {
+        const isDouble = state.occupancy === 'double';
+        const hotelFull = deal.hotel.price;
+        const hotelShare = deal.hotel.pricePerPerson ?? Math.round(hotelFull / 2);
+        const hotelNight = deal.hotel.pricePerNight ?? Math.round(hotelFull / deal.hotel.nights);
+
+        const soloTotal = deal.totalPrice ?? (deal.flight.price + hotelFull);
+        const perPersonTotal = deal.perPersonTotal ?? Math.round(deal.flight.price + hotelFull / 2);
+
+        const activeHotel = isDouble ? hotelShare : hotelFull;
+        const activeTotal = isDouble ? perPersonTotal : soloTotal;
+        const activePerDay = isDouble
+          ? (deal.perPersonPerDay ?? Math.round(perPersonTotal / deal.days))
+          : (deal.pricePerDay ?? Math.round(soloTotal / deal.days));
+        const activeBaseline = isDouble
+          ? (deal.baselinePerPerson ?? perPersonTotal)
+          : (deal.baselinePrice ?? soloTotal);
+        const activeDelta = isDouble
+          ? (deal.deltaPerPersonFromBaseline ?? (perPersonTotal - activeBaseline))
+          : (deal.deltaFromBaseline ?? (soloTotal - activeBaseline));
+
+        return {
+          ...deal,
+          hotel: {
+            ...deal.hotel,
+            pricePerPerson: hotelShare,
+            pricePerNight: hotelNight,
+          },
+          soloTotal,
+          perPersonTotal,
+          activeHotel,
+          activeTotal,
+          activePerDay,
+          activeBaseline,
+          activeDelta,
+        };
+      };
+
+      const getRawDeals = () => state.data?.deals || state.data?.latestDeals || [];
+
+      const getFilteredDeals = () => {
+        if (!state.data) return [];
+        let list = getRawDeals().map(enrichDeal);
+
+        if (state.month !== 'all') {
+          list = list.filter((d) => (d.month || d.departDate.slice(0, 7)) === state.month);
+        }
+        if (state.duration !== 'all') {
+          list = list.filter((d) => d.durationLabel === state.duration);
+        }
+        if (state.carrier !== 'all') {
+          list = list.filter((d) => (d.flight.carrierType || 'LCC') === state.carrier);
+        }
+
+        const sorters = {
+          'total-asc': (a, b) => a.activeTotal - b.activeTotal,
+          'perday-asc': (a, b) => a.activePerDay - b.activePerDay,
+          'flight-asc': (a, b) => a.flight.price - b.flight.price || a.activeTotal - b.activeTotal,
+          'hotel-night-asc': (a, b) => a.hotel.pricePerNight - b.hotel.pricePerNight,
+          'rating-desc': (a, b) => b.hotel.rating - a.hotel.rating || a.activeTotal - b.activeTotal,
+          'date-asc': (a, b) => a.departDate.localeCompare(b.departDate),
+        };
+        list.sort(sorters[state.sortBy] || sorters['total-asc']);
+        return list;
+      };
+
+      const syncBudgetRangeForMode = () => {
+        const range = el('budget-range');
+        if (state.occupancy === 'double') {
+          range.min = '14000';
+          range.max = '26000';
+          state.budget = 20000;
+          el('budget-label').textContent = '理想預算門檻（每人）';
+        } else {
+          range.min = '18000';
+          range.max = '32000';
+          state.budget = 25000;
+          el('budget-label').textContent = '理想預算門檻（單人全房）';
+        }
+        range.value = String(state.budget);
+      };
+
+      const renderHeaderAndMeta = () => {
+        const meta = state.data.meta || {};
+        const latestDeals = getRawDeals();
+        if (meta.title) el('page-title').textContent = meta.title;
+        if (meta.route) el('meta-route').textContent = meta.route;
+        if (meta.travelWindow) el('meta-window').textContent = meta.travelWindow;
+        if (meta.baggage) el('meta-baggage').textContent = meta.baggage;
+        el('meta-updated').textContent = state.data.last_updated || meta.lastUpdated || meta.baselineDate || '—';
+
+        const targetCount = meta.targetTopCount || 5;
+        const currentCount = latestDeals.length;
+        const banner = el('completeness-banner');
+        if (currentCount < targetCount) {
+          banner.classList.remove('hidden');
+          el('completeness-text').textContent =
+            meta.note || `目前已收錄 ${currentCount} 組基準資料，待補齊至 ${targetCount} 組。`;
+          el('completeness-count').textContent = `已收錄 ${currentCount} / ${targetCount} 組`;
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        // Populate duration dropdown dynamically
+        const selectDuration = el('select-duration');
+        const durations = [...new Set(latestDeals.map((d) => d.durationLabel))].sort();
+        selectDuration.innerHTML = '<option value="all">不限天數</option>';
+        durations.forEach((dur) => {
+          const opt = document.createElement('option');
+          opt.value = dur;
+          opt.textContent = dur;
+          selectDuration.appendChild(opt);
+        });
+        selectDuration.value = state.duration;
+
+        // Update month button counts
+        document.querySelectorAll('.month-btn').forEach((btn) => {
+          const m = btn.dataset.month;
+          const count = m === 'all'
+            ? latestDeals.length
+            : latestDeals.filter((d) => (d.month || d.departDate.slice(0, 7)) === m).length;
+          const baseLabel = m === 'all' ? '全部' : `${parseInt(m.split('-')[1], 10)} 月`;
+          btn.textContent = `${baseLabel} (${count})`;
+        });
+      };
+
+      const renderKPIs = () => {
+        const baseline = state.data.baseline || {};
+        const deals = getRawDeals().map(enrichDeal);
+        if (!deals.length) return;
+
+        const isDouble = state.occupancy === 'double';
+        const lowestDeal = [...deals].sort((a, b) => a.activeTotal - b.activeTotal)[0];
+        const lowestFlightDeal = [...deals].sort((a, b) => a.flight.price - b.flight.price)[0];
+        const lowestHotelDeal = [...deals].sort((a, b) => a.hotel.pricePerNight - b.hotel.pricePerNight)[0];
+
+        const avgActive = Math.round(deals.reduce((s, d) => s + d.activeTotal, 0) / deals.length);
+        const baselineLowest = isDouble ? (baseline.lowestPerPerson ?? lowestDeal.perPersonTotal) : baseline.lowestTotal;
+        const baselineAvg = isDouble ? (baseline.averagePerPerson ?? avgActive) : baseline.averageTotal;
+
+        const delta = lowestDeal.activeTotal - baselineLowest;
+        const deltaInfo = formatDelta(delta, baselineLowest);
+
+        el('kpi-lowest-label').textContent = isDouble ? '目前最低機加酒（每人）' : '目前最低機加酒（單人全房）';
+        el('kpi-lowest-total').textContent = fmtCurrency(lowestDeal.activeTotal);
+        el('kpi-delta-badge').textContent = deltaInfo.text;
+        el('kpi-delta-badge').className = `inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold ${deltaInfo.cls}`;
+        el('kpi-lowest-sub').textContent = `${lowestDeal.departDate} ~ ${lowestDeal.returnDate.slice(5)} · ${lowestDeal.hotel.name}`;
+
+        el('kpi-baseline-label').textContent = isDouble ? `基準均價（${deals.length} 組・每人）` : `基準均價（${deals.length} 組・全房）`;
+        el('kpi-baseline-date').textContent = `基準 ${baseline.date}`;
+        el('kpi-baseline-avg').textContent = fmtCurrency(baselineAvg);
+        el('kpi-baseline-sub').textContent = `基準最低 ${fmtCurrency(baselineLowest)} · 日均最低 ${fmtCurrency(Math.min(...deals.map((d) => d.activePerDay)))}`;
+
+        el('kpi-lowest-flight').textContent = fmtCurrency(lowestFlightDeal.flight.price);
+        const avgFlight = baseline.averageFlight ?? Math.round(deals.reduce((s, d) => s + d.flight.price, 0) / deals.length);
+        el('kpi-flight-sub').textContent = `${lowestFlightDeal.flight.airline} · 5 組機票均價 ${fmtCurrency(avgFlight)}`;
+
+        el('kpi-lowest-hotel').textContent = `${fmtCurrency(lowestHotelDeal.hotel.pricePerNight)}/晚`;
+        el('kpi-hotel-sub').textContent = `${lowestHotelDeal.hotel.name} · ${lowestHotelDeal.hotel.nights}晚 ${fmtCurrency(lowestHotelDeal.hotel.price)}`;
+      };
+
+      const renderHistoryChart = () => {
+        const ctx = el('chart-history').getContext('2d');
+        const history = [...(state.data.history || [])].sort((a, b) => a.date.localeCompare(b.date));
+        const isDouble = state.occupancy === 'double';
+        const labels = history.map((h) => h.date);
+
+        if (state.charts.history) {
+          state.charts.history.destroy();
+        }
+
+        const datasets = state.trendMode === 'total'
+          ? [
+              {
+                label: isDouble ? '當日最低價（每人）' : '當日最低價（單人全房）',
+                data: history.map((h) => (isDouble ? (h.lowestPerPerson ?? h.lowestTotal) : h.lowestTotal)),
+                borderColor: '#1E3A5F',
+                backgroundColor: 'rgba(30, 58, 95, 0.10)',
+                fill: true,
+                tension: 0.25,
+                borderWidth: 2.5,
+                pointRadius: history.length === 1 ? 6 : 4,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#1E3A5F',
+                pointBorderColor: '#FFFFFF',
+                pointBorderWidth: 2,
+              },
+              {
+                label: isDouble ? '5 組基準均價（每人）' : '5 組基準均價（單人全房）',
+                data: history.map((h) => (isDouble ? (h.averagePerPerson ?? h.averageTotal) : h.averageTotal)),
+                borderColor: '#94A3B8',
+                borderDash: [6, 5],
+                borderWidth: 2,
+                pointRadius: history.length === 1 ? 5 : 3,
+                pointBackgroundColor: '#64748B',
+                pointBorderColor: '#FFFFFF',
+                pointBorderWidth: 2,
+                fill: false,
+              },
+            ]
+          : [
+              {
+                label: '當日最低機票',
+                data: history.map((h) => h.lowestFlight),
+                borderColor: '#254D7E',
+                tension: 0.25,
+                borderWidth: 2.5,
+                pointRadius: history.length === 1 ? 6 : 4,
+                pointBackgroundColor: '#254D7E',
+                pointBorderColor: '#FFFFFF',
+                pointBorderWidth: 2,
+              },
+              {
+                label: isDouble ? '當日最低住宿（每人分攤）' : '當日最低住宿（全房）',
+                data: history.map((h) => (isDouble ? (h.lowestHotelPerPerson ?? Math.round(h.lowestHotel / 2)) : h.lowestHotel)),
+                borderColor: '#D97706',
+                tension: 0.25,
+                borderWidth: 2.5,
+                pointRadius: history.length === 1 ? 6 : 4,
+                pointBackgroundColor: '#D97706',
+                pointBorderColor: '#FFFFFF',
+                pointBorderWidth: 2,
+              },
+            ];
+
+        const allVals = datasets.flatMap((ds) => ds.data).filter((v) => typeof v === 'number');
+        const minVal = Math.min(...allVals);
+        const maxVal = Math.max(...allVals);
+        const pad = Math.max(1500, Math.round((maxVal - minVal) * 0.25));
+
+        state.charts.history = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  boxWidth: 12,
+                  usePointStyle: true,
+                  font: { family: '"Noto Sans TC", sans-serif', size: 12 },
+                  color: '#52525B',
+                },
+              },
+              tooltip: {
+                backgroundColor: '#18181B',
+                padding: 12,
+                cornerRadius: 10,
+                titleFont: { family: '"JetBrains Mono", monospace', size: 12 },
+                bodyFont: { family: '"Noto Sans TC", sans-serif', size: 12 },
+                callbacks: {
+                  label: (context) => ` ${context.dataset.label}：${fmtCurrency(context.parsed.y)}`,
+                  afterBody: (items) => {
+                    const idx = items[0]?.dataIndex;
+                    const rec = history[idx];
+                    return rec?.bestDealSummary ? [`最佳組合：${rec.bestDealSummary}`] : [];
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: '#71717A', font: { family: '"JetBrains Mono", monospace', size: 11 } },
+              },
+              y: {
+                suggestedMin: Math.max(0, Math.floor((minVal - pad) / 1000) * 1000),
+                suggestedMax: Math.ceil((maxVal + pad) / 1000) * 1000,
+                grid: { color: '#EFECE6' },
+                ticks: {
+                  color: '#71717A',
+                  font: { family: '"JetBrains Mono", monospace', size: 11 },
+                  callback: (v) => `NT$${Number(v).toLocaleString('zh-TW')}`,
+                },
+              },
+            },
+          },
+        });
+
+        el('history-footnote').textContent = history.length === 1
+          ? `目前為第 1 筆基準快照（${history[0].date}，共 ${history[0].dealCount || 5} 組），後續每日寫入新紀錄至 history 陣列即可自動繪製走勢折線。`
+          : `已累計 ${history.length} 天追蹤紀錄（${history[0].date} 至 ${history[history.length - 1].date}）。`;
+      };
+
+      const renderBreakdownChart = (deals) => {
+        const ctx = el('chart-breakdown').getContext('2d');
+        const isDouble = state.occupancy === 'double';
+        el('breakdown-subtitle').textContent = isDouble ? '每人機票與分攤住宿占比（TWD）' : '單人機票與全房住宿占比（TWD）';
+        el('legend-hotel-label').textContent = isDouble ? '住宿（每人）' : '住宿（全房）';
+
+        if (state.charts.breakdown) {
+          state.charts.breakdown.destroy();
+        }
+
+        const labels = deals.map((d) => `${d.departDate.slice(5)} (${d.durationLabel})`);
+
+        state.charts.breakdown = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: '機票（含託運）',
+                data: deals.map((d) => d.flight.price),
+                backgroundColor: '#1E3A5F',
+                borderRadius: { topLeft: 6, bottomLeft: 6, topRight: 0, bottomRight: 0 },
+                barThickness: 24,
+              },
+              {
+                label: isDouble ? '住宿（每人分攤）' : '住宿（整間房）',
+                data: deals.map((d) => d.activeHotel),
+                backgroundColor: '#D97706',
+                borderRadius: { topLeft: 0, bottomLeft: 0, topRight: 6, bottomRight: 6 },
+                barThickness: 24,
+              },
+            ],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#18181B',
+                padding: 12,
+                cornerRadius: 10,
+                bodyFont: { family: '"Noto Sans TC", sans-serif', size: 12 },
+                callbacks: {
+                  title: (items) => {
+                    const d = deals[items[0].dataIndex];
+                    return `${d.departDate} ~ ${d.returnDate} · ${d.hotel.name}`;
+                  },
+                  label: (context) => ` ${context.dataset.label}：${fmtCurrency(context.parsed.x)}`,
+                  footer: (items) => {
+                    const d = deals[items[0].dataIndex];
+                    return `${isDouble ? '每人總價' : '單人全房'}：${fmtCurrency(d.activeTotal)}（日均 ${fmtCurrency(d.activePerDay)}）`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                stacked: true,
+                grid: { color: '#EFECE6' },
+                ticks: {
+                  color: '#71717A',
+                  font: { family: '"JetBrains Mono", monospace', size: 11 },
+                  callback: (v) => `${(Number(v) / 1000).toFixed(0)}k`,
+                },
+              },
+              y: {
+                stacked: true,
+                grid: { display: false },
+                ticks: {
+                  color: '#27272A',
+                  font: { family: '"JetBrains Mono", "Noto Sans TC", sans-serif', size: 11, weight: '600' },
+                },
+              },
+            },
+          },
+        });
+      };
+
+      const renderDeals = (deals) => {
+        const isDouble = state.occupancy === 'double';
+        const cardsContainer = el('deals-cards-container');
+        const tableContainer = el('deals-table-container');
+        const tableBody = el('deals-table-body');
+        const emptyEl = el('deals-empty');
+
+        const underBudgetCount = deals.filter((d) => d.activeTotal <= state.budget).length;
+        el('budget-value').textContent = fmtCurrency(state.budget);
+        el('budget-summary').innerHTML = deals.length
+          ? `目前條件下有 <strong class="font-mono text-matcha-700">${underBudgetCount} / ${deals.length}</strong> 組符合預算門檻`
+          : '目前無符合篩選條件的組合';
+
+        el('deals-count-label').textContent = `顯示 ${deals.length} 組結果`;
+        el('th-hotel-price').textContent = isDouble ? '住宿（每人 / 全房）' : '住宿（全房 / 單晚）';
+        el('th-total-price').textContent = isDouble ? '每人總價 / 日均' : '全房總價 / 日均';
+
+        if (!deals.length) {
+          emptyEl.classList.remove('hidden');
+          cardsContainer.classList.add('hidden');
+          tableContainer.classList.add('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        const allEnriched = getRawDeals().map(enrichDeal);
+        const todayLowest = allEnriched.length ? Math.min(...allEnriched.map((d) => d.activeTotal)) : 0;
+
+        if (state.viewMode === 'cards') {
+          cardsContainer.classList.remove('hidden');
+          tableContainer.classList.add('hidden');
+          cardsContainer.innerHTML = deals
+            .map((deal, idx) => {
+              const isBest = idx === 0 && state.sortBy === 'total-asc';
+              const underBudget = deal.activeTotal <= state.budget;
+              const flightPct = Math.round((deal.flight.price / deal.activeTotal) * 100);
+              const hotelPct = 100 - flightPct;
+              const deltaInfo = formatDelta(deal.activeDelta, deal.activeBaseline);
+              const spreadFromLowest = deal.activeTotal - todayLowest;
+              const spreadLabel = spreadFromLowest <= 0 ? '今日最低' : `+${fmtCurrency(spreadFromLowest)} 距最低`;
+              const slot = getTimeSlotLabel(deal.flight.departureTime);
+              const isFSC = deal.flight.carrierType === 'FSC';
+
+              const hasLinks = Boolean(deal.flight.bookingUrl || deal.hotel.bookingUrl);
+              const linksHtml = hasLinks
+                ? `
+                  <div class="flex flex-wrap items-center gap-2 pt-2">
+                    ${deal.flight.bookingUrl ? `
+                      <a href="${deal.flight.bookingUrl}" target="_blank" rel="noopener noreferrer"
+                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-hakata-100 hover:bg-hakata-700 text-hakata-700 hover:text-white text-xs font-semibold transition-colors">
+                        查看航班 <span aria-hidden="true">↗</span>
+                      </a>` : ''}
+                    ${deal.hotel.bookingUrl ? `
+                      <a href="${deal.hotel.bookingUrl}" target="_blank" rel="noopener noreferrer"
+                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-hotel-100 hover:bg-hotel-600 text-hotel-600 hover:text-white text-xs font-semibold transition-colors">
+                        查看飯店 <span aria-hidden="true">↗</span>
+                      </a>` : ''}
+                  </div>`
+                : '';
+
+              return `
+                <article class="deal-card bg-surface border ${underBudget ? 'border-matcha-700/40' : 'border-hairline'} rounded-2xl p-5 shadow-card hover:shadow-card-hover flex flex-col justify-between gap-4">
+                  <div>
+                    <!-- Card Header -->
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-bold ${isBest ? 'bg-hakata-700 text-white' : 'bg-canvas text-ink-700'}">
+                            #${idx + 1}${isBest ? ' 最低價' : ''}
+                          </span>
+                          <span class="text-xs font-semibold text-ink-500">${deal.durationLabel}</span>
+                          ${isFSC ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-semibold bg-hakata-100 text-hakata-700">傳統航空</span>' : ''}
+                          ${underBudget ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-matcha-100 text-matcha-700">符合預算</span>' : ''}
+                        </div>
+                        <h3 class="mt-2 font-mono text-base font-bold text-ink-900 tracking-tight">
+                          ${fmtDateWithWeekday(deal.departDate)} → ${fmtDateWithWeekday(deal.returnDate)}
+                        </h3>
+                        <p class="text-xs text-ink-400 font-mono">${deal.departDate.slice(0, 4)} 年 · ${spreadLabel}</p>
+                      </div>
+
+                      <div class="text-right shrink-0">
+                        <p class="font-mono text-xl font-bold tabular-nums text-ink-900">${fmtCurrency(deal.activeTotal)}</p>
+                        <p class="text-xs font-mono text-ink-500 tabular-nums">
+                          ${isDouble ? '每人' : '全房'} · 日均 ${fmtCurrency(deal.activePerDay)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <!-- Flight & Hotel Rows -->
+                    <div class="mt-4 pt-4 border-t border-hairline space-y-3 text-xs">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <p class="font-semibold text-ink-900">
+                            ${deal.flight.airline} <span class="font-mono text-hakata-700">${deal.flight.flightNumber}</span>
+                            ${slot ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-canvas text-ink-700 font-medium">${slot}</span>` : ''}
+                          </p>
+                          <p class="mt-0.5 text-ink-500 font-mono">
+                            ${deal.flight.departureTime} → ${deal.flight.arrivalTime} · ${deal.flight.baggage}
+                          </p>
+                        </div>
+                        <span class="font-mono font-semibold text-ink-900 tabular-nums shrink-0">${fmtCurrency(deal.flight.price)}</span>
+                      </div>
+
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <p class="font-semibold text-ink-900 leading-snug" title="${deal.hotel.name}">
+                            ${deal.hotel.name}
+                          </p>
+                          <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-ink-500">
+                            <span>${deal.hotel.stars}★ · 評分 <strong class="font-mono text-ink-700">${Number(deal.hotel.rating).toFixed(1)}</strong> · ${deal.hotel.nights}晚雙人房 ${fmtCurrency(deal.hotel.price)}</span>
+                            ${deal.hotel.dealBadge ? `<span class="px-1.5 py-0.5 rounded bg-matcha-100 text-matcha-700 font-semibold">${deal.hotel.dealBadge}</span>` : ''}
+                          </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                          <span class="font-mono font-semibold text-ink-900 tabular-nums">${fmtCurrency(deal.activeHotel)}</span>
+                          <p class="font-mono text-[11px] text-ink-400 tabular-nums">${isDouble ? '每人分攤' : `${fmtCurrency(deal.hotel.pricePerNight)}/晚`}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Proportion Bar, Links & Alternate Price -->
+                  <div class="pt-3 border-t border-hairline space-y-2">
+                    <div class="w-full h-2 rounded-full bg-canvas overflow-hidden flex" aria-label="機票與住宿費用占比">
+                      <div style="width:${flightPct}%" class="bg-hakata-700 h-full" title="機票占比 ${flightPct}%"></div>
+                      <div style="width:${hotelPct}%" class="bg-hotel-500 h-full" title="住宿占比 ${hotelPct}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                      <span class="text-ink-500 font-mono">
+                        ${isDouble ? `單人獨住 ${fmtCurrency(deal.soloTotal)}` : `兩人每人 ${fmtCurrency(deal.perPersonTotal)}`}
+                      </span>
+                      <span class="px-2 py-0.5 rounded font-mono font-semibold ${deltaInfo.cls}">${deltaInfo.text}</span>
+                    </div>
+                    ${linksHtml}
+                  </div>
+                </article>
+              `;
+            })
+            .join('');
+        } else {
+          cardsContainer.classList.add('hidden');
+          tableContainer.classList.remove('hidden');
+          tableBody.innerHTML = deals
+            .map((deal, idx) => {
+              const underBudget = deal.activeTotal <= state.budget;
+              const isFSC = deal.flight.carrierType === 'FSC';
+              return `
+                <tr class="hover:bg-canvas/60 transition-colors">
+                  <td class="py-3.5 px-4 font-mono text-xs font-bold text-ink-700 whitespace-nowrap">
+                    #${idx + 1}
+                    ${underBudget ? '<span class="ml-1 inline-block w-2 h-2 rounded-full bg-matcha-700" title="符合預算"></span>' : ''}
+                  </td>
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    <div class="font-mono text-xs font-semibold text-ink-900">${deal.departDate} ~ ${deal.returnDate.slice(5)}</div>
+                    <div class="text-xs text-ink-500">${deal.durationLabel}</div>
+                  </td>
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    <div class="text-xs font-semibold text-ink-900">
+                      ${deal.flight.airline} <span class="font-mono text-hakata-700">${deal.flight.flightNumber}</span>
+                      ${isFSC ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-hakata-100 text-hakata-700 text-[11px]">傳統航空</span>' : ''}
+                    </div>
+                    <div class="font-mono text-xs text-ink-500">${deal.flight.departureTime}→${deal.flight.arrivalTime}</div>
+                  </td>
+                  <td class="py-3.5 px-4 text-right font-mono text-xs font-semibold tabular-nums text-ink-900">${fmtCurrency(deal.flight.price)}</td>
+                  <td class="py-3.5 px-4">
+                    <div class="text-xs font-semibold text-ink-900">${deal.hotel.name}</div>
+                    <div class="text-xs text-ink-500">
+                      ${deal.hotel.stars}★ / 評分 ${Number(deal.hotel.rating).toFixed(1)}
+                      ${deal.hotel.dealBadge ? `<span class="ml-1 text-matcha-700 font-semibold">· ${deal.hotel.dealBadge}</span>` : ''}
+                    </div>
+                  </td>
+                  <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                    <div class="font-mono text-xs font-semibold tabular-nums text-ink-900">${fmtCurrency(deal.activeHotel)}</div>
+                    <div class="font-mono text-xs text-ink-500 tabular-nums">${deal.hotel.nights}晚全房 ${fmtCurrency(deal.hotel.price)}</div>
+                  </td>
+                  <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                    <div class="font-mono text-sm font-bold tabular-nums text-ink-900">${fmtCurrency(deal.activeTotal)}</div>
+                    <div class="font-mono text-xs text-ink-500 tabular-nums">日均 ${fmtCurrency(deal.activePerDay)}</div>
+                  </td>
+                  <td class="py-3.5 px-4 text-right whitespace-nowrap text-xs">
+                    <div class="inline-flex items-center gap-1.5">
+                      ${deal.flight.bookingUrl ? `<a href="${deal.flight.bookingUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-hakata-100 text-hakata-700 hover:bg-hakata-700 hover:text-white font-semibold transition-colors">航班↗</a>` : ''}
+                      ${deal.hotel.bookingUrl ? `<a href="${deal.hotel.bookingUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-hotel-100 text-hotel-600 hover:bg-hotel-600 hover:text-white font-semibold transition-colors">飯店↗</a>` : ''}
+                      ${!deal.flight.bookingUrl && !deal.hotel.bookingUrl ? '<span class="text-ink-400">—</span>' : ''}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+        }
+      };
+
+      const renderHistoryTable = () => {
+        const isDouble = state.occupancy === 'double';
+        const history = [...(state.data.history || [])].sort((a, b) => b.date.localeCompare(a.date));
+        const baselineLowest = isDouble
+          ? (state.data.baseline?.lowestPerPerson ?? state.data.baseline?.lowestTotal ?? 0)
+          : (state.data.baseline?.lowestTotal ?? 0);
+
+        el('history-count-badge').textContent = `共 ${history.length} 筆每日快照`;
+        el('th-hist-lowest').textContent = isDouble ? '最低價（每人）' : '最低價（全房）';
+        el('th-hist-avg').textContent = isDouble ? '5 組均價（每人）' : '5 組均價（全房）';
+        el('th-hist-hotel').textContent = isDouble ? '最低住宿（每人）' : '最低住宿（全房）';
+
+        el('history-table-body').innerHTML = history
+          .map((row) => {
+            const lowestVal = isDouble ? (row.lowestPerPerson ?? row.lowestTotal) : row.lowestTotal;
+            const avgVal = isDouble ? (row.averagePerPerson ?? row.averageTotal) : row.averageTotal;
+            const hotelVal = isDouble ? (row.lowestHotelPerPerson ?? Math.round(row.lowestHotel / 2)) : row.lowestHotel;
+            const delta = lowestVal - baselineLowest;
+            const deltaInfo = formatDelta(delta, baselineLowest);
+            return `
+              <tr class="hover:bg-canvas/60 transition-colors">
+                <td class="py-3 px-5 font-mono text-xs font-semibold text-ink-900 whitespace-nowrap">${row.date}</td>
+                <td class="py-3 px-4 text-right font-mono text-sm font-bold tabular-nums text-ink-900">${fmtCurrency(lowestVal)}</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap">
+                  <span class="inline-flex px-2 py-0.5 rounded font-mono text-xs font-semibold ${deltaInfo.cls}">${deltaInfo.text}</span>
+                </td>
+                <td class="py-3 px-4 text-right font-mono text-xs tabular-nums text-ink-700">${fmtCurrency(avgVal)}</td>
+                <td class="py-3 px-4 text-right font-mono text-xs tabular-nums text-ink-700">${fmtCurrency(row.lowestFlight)}</td>
+                <td class="py-3 px-4 text-right font-mono text-xs tabular-nums text-ink-500">${fmtCurrency(hotelVal)}</td>
+                <td class="py-3 px-5 text-xs text-ink-700">${row.bestDealSummary || '—'}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      };
+
+      const renderAll = () => {
+        if (!state.data) return;
+        const deals = getFilteredDeals();
+        renderHeaderAndMeta();
+        renderKPIs();
+        renderHistoryChart();
+        renderBreakdownChart(deals);
+        renderDeals(deals);
+        renderHistoryTable();
+      };
+
+      const setOccupancy = (mode) => {
+        state.occupancy = mode;
+        const isDouble = mode === 'double';
+        el('mode-double').className = isDouble
+          ? 'px-3 py-1 rounded-md font-semibold bg-hakata-700 text-white transition-colors cursor-pointer'
+          : 'px-3 py-1 rounded-md font-semibold text-ink-500 hover:text-ink-900 transition-colors cursor-pointer';
+        el('mode-solo').className = !isDouble
+          ? 'px-3 py-1 rounded-md font-semibold bg-hakata-700 text-white transition-colors cursor-pointer'
+          : 'px-3 py-1 rounded-md font-semibold text-ink-500 hover:text-ink-900 transition-colors cursor-pointer';
+        syncBudgetRangeForMode();
+        renderAll();
+      };
+
+      const showDashboard = (jsonData) => {
+        state.data = jsonData;
+        el('state-loading').classList.add('hidden');
+        el('state-error').classList.add('hidden');
+        el('dashboard-content').classList.remove('hidden');
+
+        setOccupancy(jsonData.meta?.defaultOccupancy === 'solo' ? 'solo' : 'double');
+      };
+
+      const showError = (msg) => {
+        el('state-loading').classList.add('hidden');
+        el('dashboard-content').classList.add('hidden');
+        el('state-error').classList.remove('hidden');
+        el('error-message').textContent = msg;
+      };
+
+      const loadData = async () => {
+        el('state-loading').classList.remove('hidden');
+        el('state-error').classList.add('hidden');
+        try {
+          const res = await fetch(`./data/prices.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status} ${res.statusText}`);
+          }
+          const json = await res.json();
+          showDashboard(json);
+        } catch (err) {
+          showError(`讀取失敗：${err.message}`);
+        }
+      };
+
+      // Event listeners
+      el('mode-double').addEventListener('click', () => setOccupancy('double'));
+      el('mode-solo').addEventListener('click', () => setOccupancy('solo'));
+
+      document.querySelectorAll('.month-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.month = btn.dataset.month;
+          document.querySelectorAll('.month-btn').forEach((b) => {
+            const active = b.dataset.month === state.month;
+            b.className = active
+              ? 'month-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-hakata-700 text-white transition-colors cursor-pointer'
+              : 'month-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-canvas text-ink-700 hover:bg-hairline transition-colors cursor-pointer';
+          });
+          const deals = getFilteredDeals();
+          renderBreakdownChart(deals);
+          renderDeals(deals);
+        });
+      });
+
+      el('select-duration').addEventListener('change', (e) => {
+        state.duration = e.target.value;
+        const deals = getFilteredDeals();
+        renderBreakdownChart(deals);
+        renderDeals(deals);
+      });
+
+      el('select-carrier').addEventListener('change', (e) => {
+        state.carrier = e.target.value;
+        const deals = getFilteredDeals();
+        renderBreakdownChart(deals);
+        renderDeals(deals);
+      });
+
+      el('select-sort').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        const deals = getFilteredDeals();
+        renderBreakdownChart(deals);
+        renderDeals(deals);
+      });
+
+      el('budget-range').addEventListener('input', (e) => {
+        state.budget = Number(e.target.value);
+        renderDeals(getFilteredDeals());
+      });
+
+      const setViewMode = (mode) => {
+        state.viewMode = mode;
+        const isCards = mode === 'cards';
+        el('view-cards').className = isCards
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-surface text-ink-900 cursor-pointer'
+          : 'px-2.5 py-1 rounded-md text-xs font-semibold text-ink-500 hover:text-ink-900 cursor-pointer';
+        el('view-table').className = !isCards
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-surface text-ink-900 cursor-pointer'
+          : 'px-2.5 py-1 rounded-md text-xs font-semibold text-ink-500 hover:text-ink-900 cursor-pointer';
+        renderDeals(getFilteredDeals());
+      };
+      el('view-cards').addEventListener('click', () => setViewMode('cards'));
+      el('view-table').addEventListener('click', () => setViewMode('table'));
+
+      const setTrendMode = (mode) => {
+        state.trendMode = mode;
+        const isTotal = mode === 'total';
+        el('tab-trend-total').className = isTotal
+          ? 'px-3 py-1 rounded-md text-xs font-semibold bg-surface text-ink-900 shadow-xs transition-colors cursor-pointer'
+          : 'px-3 py-1 rounded-md text-xs font-semibold text-ink-500 hover:text-ink-900 transition-colors cursor-pointer';
+        el('tab-trend-split').className = !isTotal
+          ? 'px-3 py-1 rounded-md text-xs font-semibold bg-surface text-ink-900 shadow-xs transition-colors cursor-pointer'
+          : 'px-3 py-1 rounded-md text-xs font-semibold text-ink-500 hover:text-ink-900 transition-colors cursor-pointer';
+        renderHistoryChart();
+      };
+      el('tab-trend-total').addEventListener('click', () => setTrendMode('total'));
+      el('tab-trend-split').addEventListener('click', () => setTrendMode('split'));
+
+      el('btn-reset-filters').addEventListener('click', () => {
+        state.month = 'all';
+        state.duration = 'all';
+        state.carrier = 'all';
+        el('select-duration').value = 'all';
+        el('select-carrier').value = 'all';
+        document.querySelectorAll('.month-btn').forEach((b) => {
+          const active = b.dataset.month === 'all';
+          b.className = active
+            ? 'month-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-hakata-700 text-white transition-colors cursor-pointer'
+            : 'month-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-canvas text-ink-700 hover:bg-hairline transition-colors cursor-pointer';
+        });
+        const deals = getFilteredDeals();
+        renderBreakdownChart(deals);
+        renderDeals(deals);
+      });
+
+      el('btn-refresh').addEventListener('click', loadData);
+      el('btn-retry').addEventListener('click', loadData);
+
+      el('input-json-file').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            showDashboard(parsed);
+          } catch (err) {
+            showError(`JSON 格式錯誤：${err.message}`);
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>
